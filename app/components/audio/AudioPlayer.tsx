@@ -3,12 +3,16 @@
 import { useState, useEffect } from 'react';
 import useSound from 'use-sound';
 import { Volume2, VolumeX } from 'lucide-react';
+import { useWedding } from '../wedding/WeddingContext';
 
 const AudioPlayer = () => {
+  const { wedding } = useWedding();
   const [isPlaying, setIsPlaying] = useState(true);
-  const [play, { stop }] = useSound('/audio/tatnuocdaudinh.mp3', {
-    volume: 0.5,
+  const [play, { stop }] = useSound(wedding.music.src, {
+    volume: wedding.music.volume,
     loop: true,
+    // Stream the 7.8MB mp3 instead of downloading + decoding the whole file into memory first
+    html5: true,
   });
 
   useEffect(() => {

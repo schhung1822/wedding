@@ -5,9 +5,12 @@ import { useRef, useState, useEffect } from "react";
 import { isMobile } from "react-device-detect";
 import { useRouter } from "next/navigation";
 import * as THREE from 'three';
+import { useWedding } from "../wedding/WeddingContext";
 
 const Experience = () => {
   const router = useRouter();
+  const { wedding, basePath } = useWedding();
+  const { groom, bride, home, fonts } = wedding;
   const titleRef = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
   const leftImageRef = useRef<THREE.Mesh>(null);
@@ -27,9 +30,9 @@ const Experience = () => {
   const [leftHovered, setLeftHovered] = useState(false);
   const [rightHovered, setRightHovered] = useState(false);
 
-  // Load textures for the images
-  const leftTexture = useTexture('./groommain.jpg');
-  const rightTexture = useTexture('./bridemain.jpg');
+  // Load textures for the images (1024x1536 versions; the 4000x6000 originals stalled the GPU upload)
+  const leftTexture = useTexture(groom.portrait);
+  const rightTexture = useTexture(bride.portrait);
 
   // Setup texture để cover (không bị stretch)
   useEffect(() => {
@@ -47,31 +50,31 @@ const Experience = () => {
   }, [rightTexture]);
 
   const fontProps = {
-    font: "./soria-font.ttf",
+    font: fonts.decorative,
     fontSize: 0.4,
     color: 'white',
   };
 
-  // Font props cho title trên ảnh - đổi màu thành đen
+  // Tên cô dâu (ảnh phải) — màu chữ lấy từ cấu hình
   const imageTitleProps = {
-    font: "./a2.otf",
+    font: fonts.display,
     fontSize: isMobile ? 0.26 : 0.3,
-    color: 'black', // Đổi từ 'white' thành 'black'
+    color: bride.nameColor,
     anchorX: 'center' as const,
     anchorY: 'middle' as const,
   };
-  // Font props cho title trên ảnh - đổi màu thành đen
+  // Tên chú rể (ảnh trái) — màu chữ lấy từ cấu hình
   const imageTitle2Props = {
-    font: "./a2.otf",
+    font: fonts.display,
     fontSize: isMobile ? 0.26 : 0.3,
-    color: 'white', // Đổi từ 'white' thành 'black'
+    color: groom.nameColor,
     anchorX: 'center' as const,
     anchorY: 'middle' as const,
   };
 
   // Props cho wedding message text
   const weddingMessageProps = {
-    font: "./a2.otf",
+    font: fonts.display,
     fontSize: isMobile ? 0.16 : 0.12,
     color: '#ffffff',
     anchorX: 'center' as const,
@@ -80,7 +83,7 @@ const Experience = () => {
 
   // Props cho "xem thêm" text - left (white)
   const viewMoreLeftProps = {
-    font: "./a2.otf",
+    font: fonts.display,
     fontSize: isMobile ? 0.13 : 0.06,
     color: '#ffffff',
     anchorX: 'left' as const,
@@ -89,7 +92,7 @@ const Experience = () => {
 
   // Props cho "xem thêm" text - right (black)
   const viewMoreRightProps = {
-    font: "./a2.otf",
+    font: fonts.display,
     fontSize: isMobile ? 0.13 : 0.06,
     color: '#000000',
     anchorX: 'right' as const,
@@ -402,7 +405,7 @@ const Experience = () => {
         if (progress < 1) {
           requestAnimationFrame(animate);
         } else {
-          const url = imageType === 'left' ? '/groom' : '/bride';
+          const url = `${basePath}/${imageType === 'left' ? 'groom' : 'bride'}`;
           router.push(url);
           
           setIsTransitioning(false);
@@ -431,14 +434,15 @@ const Experience = () => {
     document.body.style.cursor = 'default';
   };
 
+  // Tiêu đề chạy từng chữ, tự căn giữa theo độ dài (13 chữ "HAPPY WEDDING" → giữ nguyên vị trí cũ)
+  const titleChars = Array.from(home.sectionTitle.normalize('NFC'));
+  const titleSpacing = isMobile ? 0.30 : 0.7;
+  const titleOffsetX = -((titleChars.length - 1) * titleSpacing) / 2;
+
   const getTitle = () => {
-    const title = 'HAPPY WEDDING';
-    return title.split('').map((char, i) => {
-      const diff = isMobile ? 0.30 : 0.7;
-      return (
-        <Text key={i} {...fontProps} position={[i * diff, 2, 1]}>{char}</Text>
-      );
-    });
+    return titleChars.map((char, i) => (
+      <Text key={i} {...fontProps} position={[i * titleSpacing, 2, 1]}>{char}</Text>
+    ));
   };
 
   // Kích thước khung ảnh cố định
@@ -493,7 +497,7 @@ const Experience = () => {
   return (
     <group position={[0, -41.5, 12]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
       <group rotation={[0, 0, Math.PI / 2]}>
-        <group ref={titleRef} position={[isMobile ? -1.8 : -4.2, 1.5, -2]}>
+        <group ref={titleRef} position={[titleOffsetX, 1.5, -2]}>
           {getTitle()}
         </group>
 
@@ -521,7 +525,7 @@ const Experience = () => {
               {...imageTitle2Props}
               position={[-(imageWidth / 2 + (isMobile ? 1 : 1.5)), -containerHeight / 2 + 0.3, 0.01]} // Đổi từ + thành -
             >
-              Ngô Hồng Sơn
+              {groom.fullName}
             </Text>
 
             {/* Right Image with Cover Effect - GIẢM ĐỘ SÁNG */}
@@ -546,7 +550,7 @@ const Experience = () => {
               {...imageTitleProps}
               position={[imageWidth / 2 + (isMobile ? 1 : 1.5), -containerHeight / 2 + 0.3, 0.01]} // Đổi từ + thành -
             >
-              Bùi Thu Trang
+              {bride.fullName}
             </Text>
 
             {/* Mobile Click Indicators - Enhanced Design - DI CHUYỂN LÊN TOP */}
@@ -604,7 +608,7 @@ const Experience = () => {
                   {...viewMoreLeftProps}
                   position={[0, 0, 0.01]} // Position will be updated in useFrame
                 >
-                  xem thêm
+                  {home.viewMore}
                 </Text>
 
                 {/* Right Indicator Group - DI CHUYỂN LÊN TOP */}
@@ -659,7 +663,7 @@ const Experience = () => {
                   {...viewMoreRightProps}
                   position={[0, 0, 0.01]} // Position will be updated in useFrame
                 >
-                  xem thêm
+                  {home.viewMore}
                 </Text>
 
                 <Text
@@ -667,7 +671,7 @@ const Experience = () => {
                   {...weddingMessageProps}
                   position={[0, -containerHeight / 2 - 0.8, 0.01]}
                 >
-                  Mong rằng bạn sẽ là một phần trong ngày vui của tụi mình
+                  {home.message}
                 </Text>
               </>
             )}

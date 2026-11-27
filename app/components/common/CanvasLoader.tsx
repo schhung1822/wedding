@@ -1,13 +1,13 @@
 'use client';
 
 import { useGSAP } from "@gsap/react";
-import { AdaptiveDpr, Preload, ScrollControls, useProgress } from "@react-three/drei";
+import { PerformanceMonitor, Preload, ScrollControls, useProgress } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import gsap from "gsap";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
-import { useThemeStore } from "@stores";
+import { useThemeColor } from "../wedding/WeddingContext";
 
 import Preloader from "./Preloader";
 import ProgressLoader from "./ProgressLoader";
@@ -18,8 +18,11 @@ import ThemeSwitcher from "./ThemeSwitcher";
 const CanvasLoader = (props: { children: React.ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const backgroundColor = useThemeStore((state) => state.color);
+  const backgroundColor = useThemeColor();
   const { progress } = useProgress();
+  // Max render resolution. Phones start at 1.5x (high-DPR screens otherwise render 4x the pixels);
+  // PerformanceMonitor raises it when the device keeps up and lowers it when FPS drops.
+  const [maxDpr, setMaxDpr] = useState(isMobile ? 1.5 : 2);
   const [canvasStyle, setCanvasStyle] = useState<React.CSSProperties>({
     position: "absolute",
     top: 0,
@@ -84,8 +87,14 @@ const CanvasLoader = (props: { children: React.ReactNode }) => {
           shadows
           style={canvasStyle}
           ref={canvasRef}
-          dpr={[1, 2]}>
+          dpr={[1, maxDpr]}>
           {/* <Perf/> */}
+          <PerformanceMonitor
+            onIncline={() => setMaxDpr(2)}
+            onDecline={() => setMaxDpr(1)}
+            flipflops={3}
+            onFallback={() => setMaxDpr(1)}
+          />
           <Suspense fallback={null}>
             <ambientLight intensity={0.5} />
 
@@ -96,7 +105,6 @@ const CanvasLoader = (props: { children: React.ReactNode }) => {
 
             <Preload all />
           </Suspense>
-          <AdaptiveDpr pixelated />
         </Canvas>
         <ProgressLoader progress={progress} />
       </div>

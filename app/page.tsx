@@ -1,42 +1,12 @@
-'use client';
+import WeddingHome from "./components/wedding/WeddingHome";
+import { getDefaultWedding } from "@/weddings";
+import { buildWeddingMetadata } from "@/weddings/metadata";
 
-import { useEffect } from "react";
-import AudioPlayer from "./components/audio/AudioPlayer";
-import CanvasLoader from "./components/common/CanvasLoader";
-import ScrollWrapper from "./components/common/ScrollWrapper";
-import Experience from "./components/experience";
-import Hero from "./components/hero";
-import { useNavigationStore, useScrollStore } from "./stores";
+// Trang gốc "/" = đám cưới mặc định (DEFAULT_WEDDING_SLUG trong weddings/index.ts)
+const wedding = getDefaultWedding();
 
-const Home = () => {
-  const targetSection = useNavigationStore((state) => state.targetSection);
-  const setTargetSection = useNavigationStore((state) => state.setTargetSection);
-  const setTargetScrollProgress = useScrollStore((state) => state.setTargetScrollProgress);
+export const metadata = buildWeddingMetadata(wedding, '/');
 
-  useEffect(() => {
-    if (targetSection === 'experience') {
-      console.log('🎯 Setting target scroll progress for experience');
-      
-      // ✅ Add delay để đợi Canvas và ScrollControls khởi tạo
-      setTimeout(() => {
-        console.log('⏰ Delayed scroll trigger');
-        setTargetScrollProgress(0.85);
-        setTargetSection(null);
-      }, 1000); // 2 giây delay để đảm bảo Canvas đã load
-    }
-  }, [targetSection, setTargetSection, setTargetScrollProgress]);
-
-  return (
-    <>
-      <CanvasLoader>
-        <ScrollWrapper>
-          <Hero />
-          <Experience />
-        </ScrollWrapper>
-      </CanvasLoader>
-      <AudioPlayer />
-    </>
-  );
-};
-
-export default Home;
+export default function Page() {
+  return <WeddingHome wedding={wedding} basePath="" />;
+}

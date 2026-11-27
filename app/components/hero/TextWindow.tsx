@@ -4,9 +4,12 @@ import { Text, useScroll } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
+import { useWedding } from "../wedding/WeddingContext";
 
 const TextWindow = () => {
   const data = useScroll();
+  const { wedding } = useWedding();
+  const text = wedding.home.windowText;
   const windowRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
@@ -20,7 +23,7 @@ const TextWindow = () => {
   });
 
   const fontProps = {
-    font: "./soria-font.ttf",
+    font: wedding.fonts.decorative,
   };
 
   return (
@@ -32,7 +35,7 @@ const TextWindow = () => {
         {...fontProps}
         scale={[1, -1, 1]}
         rotation={[0, 0,  -Math.PI / 2]}>
-        HÀNH TRÌNH BẮT ĐẦU
+        {text}
       </Text>
 
       <Text color="white" anchorX="right" anchorY="middle"
@@ -41,7 +44,7 @@ const TextWindow = () => {
         fontSize={0.8}
         position={[0.001, 0, -1.4]}
         rotation={[0, 0,  -Math.PI / 2]}>
-        HÀNH TRÌNH BẮT ĐẦU
+        {text}
       </Text>
 
       <group position={[-0.45, 0, -0.3]}>
@@ -50,7 +53,7 @@ const TextWindow = () => {
           scale={[1, -1, 1]}
           fontSize={0.6}
           rotation={[0, -Math.PI / 2,  -Math.PI / 2]}>
-          HÀNH TRÌNH BẮT ĐẦU
+          {text}
         </Text>
 
         <Text color="white" anchorX="left" anchorY="middle"
@@ -59,7 +62,7 @@ const TextWindow = () => {
           fontSize={0.6}
           position={[0, 0, -0.6]}
           rotation={[0, -Math.PI / 2,  -Math.PI / 2]}>
-          HÀNH TRÌNH BẮT ĐẦU
+          {text}
         </Text>
       </group>
 
@@ -69,7 +72,7 @@ const TextWindow = () => {
           scale={[-1, -1, 1]}
           fontSize={0.6}
           rotation={[0, -Math.PI / 2,  -Math.PI / 2]}>
-          HÀNH TRÌNH BẮT ĐẦU
+          {text}
         </Text>
         <Text color="white" anchorX="right" anchorY="middle"
           {...fontProps}
@@ -77,7 +80,7 @@ const TextWindow = () => {
           fontSize={0.6}
           position={[0, 0, -0.6]}
           rotation={[0, -Math.PI / 2,  -Math.PI / 2]}>
-          HÀNH TRÌNH BẮT ĐẦU
+          {text}
         </Text>
       </group>
     </group>

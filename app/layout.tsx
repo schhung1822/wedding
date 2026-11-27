@@ -2,6 +2,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import localFont from 'next/font/local';
 import "./globals.css";
+import { SITE_URL } from "@/weddings";
 
 const soriaFont = localFont({
   src: "../public/soria-font.ttf",
@@ -13,9 +14,10 @@ const vercettiFont = localFont({
   variable: "--font-vercetti",
 });
 
+// Tiêu đề, mô tả và ảnh xem trước của từng đám cưới nằm trong weddings/<slug>.ts (meta),
+// mỗi trang tự đặt qua buildWeddingMetadata(). Ở đây chỉ giữ phần dùng chung.
 export const metadata: Metadata = {
-  title: "Lễ cưới của tụi mình",
-  description: "Chúng tôi rất vui được chia sẻ ngày trọng đại nhất trong cuộc đời. Hãy cùng chúng tôi tạo nên những kỷ niệm đẹp nhất!",
+  metadataBase: new URL(SITE_URL),
   keywords: "lễ cưới, đám cưới, wedding, thiệp cưới online, lễ thành hôn, kỷ niệm đám cưới, tiệc cưới",
   authors: [{ name: "Cô dâu & Chú rể" }],
   creator: "Wedding Couple",
@@ -34,28 +36,6 @@ export const metadata: Metadata = {
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
-  },
-  openGraph: {
-    title: "Lễ cưới của tụi mình",
-    description: "Tụi mình rất vui được chia sẻ ngày trọng đại nhất trong cuộc đời. Hãy cùng tụi mình tạo nên những kỷ niệm đẹp nhất!",
-    url: "https://wedding-zeta-dun.vercel.app/",
-    siteName: "Lễ cưới của tụi mình",
-    locale: "vi_VN",
-    type: "website",
-    images: [
-      {
-        url: "/opengraph-image.jpg", // hoặc .png
-        width: 1200,
-        height: 630,
-        alt: "Lễ cưới của tụi mình",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Lễ cưới của tụi mình",
-    description: "Tụi mình rất vui được chia sẻ ngày trọng đại nhất trong cuộc đời. Hãy cùng tụi mình tạo nên những kỷ niệm đẹp nhất!",
-    images: ["/opengraph-image.png"], // hoặc .png
   },
   verification: {
     google: "GsRYY-ivL0F_VKkfs5KAeToliqz0gCrRAJKKmFkAxBA",

@@ -8,12 +8,13 @@ export const ScrollHint = () => {
   const [hintText, setHintText] = useState('');
   const [showScrollHint, setShowScrollHint] = useState(false);
   const portal = usePortalStore((state) => state.activePortalId);
-  const scrollProgress = useScrollStore((state) => state.scrollProgress);
+  // Subscribe to a boolean only, so this component doesn't re-render on every scroll frame
+  const isAtTop = useScrollStore((state) => state.scrollProgress === 0);
 
   // Show 'Scroll' for Hero and work portals, 'Pan' for Projects portal.
   useEffect(() => {
     if (!portal) {
-      if (scrollProgress === 0) {
+      if (isAtTop) {
         setHintText('SCROLL');
         setShowScrollHint(true);
       } else {
@@ -22,13 +23,13 @@ export const ScrollHint = () => {
     } else {
       if (portal === 'work') {
         setHintText('SCROLL');
-        setShowScrollHint(scrollProgress === 0);
+        setShowScrollHint(isAtTop);
       } else {
         setHintText('PAN');
         setShowScrollHint(true);
       }
     }
-  }, [portal, scrollProgress]);
+  }, [portal, isAtTop]);
 
   useEffect(() => {
     if (showScrollHint) {
@@ -52,7 +53,7 @@ export const ScrollHint = () => {
     <div className="fixed w-full bottom-5 scroll-hint" style={{ opacity: 0 }}>
       <div className="flex items-center justify-center animate-pulse">
         { showScrollHint }
-        <Image src={svgSrc} width={18} height={18} alt="night mode" loading="lazy" />
+        <Image src={'/' + svgSrc} width={18} height={18} alt="night mode" loading="lazy" />
         <span className="text-white">{hintText}</span>
       </div>
     </div>

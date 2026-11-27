@@ -3,7 +3,8 @@
 import { useScrollStore } from '@/app/stores/scrollStore';
 import { useGSAP } from '@gsap/react';
 import { useProgress } from '@react-three/drei';
-import { usePortalStore, useThemeStore } from '@stores';
+import { usePortalStore } from '@stores';
+import { useThemeColor } from '../wedding/WeddingContext';
 import gsap from 'gsap';
 import { useEffect, useRef } from 'react';
 import { isMobile } from 'react-device-detect';
@@ -13,7 +14,7 @@ const AwwardsBadge = () => {
   const fillRef = useRef<SVGGElement>(null);
   const isPortalActive = usePortalStore((state) => !!state.activePortalId);
   const scrollProgress = useScrollStore((state) => state.scrollProgress);
-  const color = useThemeStore((state) => state.color);
+  const color = useThemeColor();
   const { progress } = useProgress();
 
   useGSAP(() => {

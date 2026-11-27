@@ -11,8 +11,8 @@ Title: Residential Window
 'use client';
 
 import { useGLTF, useScroll } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTF } from 'three-stdlib'
 
@@ -30,11 +30,31 @@ const WindowModel = (props: Partial<THREE.Object3D>) => {
   const handleRef = useRef<THREE.Mesh>(null);
   const windowRef = useRef<THREE.Mesh>(null);
 
-  const { nodes, materials } = useGLTF('models/window.glb', true ) as GLTFResult
+  const { nodes, materials } = useGLTF('/models/window.glb', true ) as GLTFResult
   const data = useScroll();
+  const gl = useThree((state) => state.gl);
+  const lastPose = useRef({ b: -1, c: -1 });
+  const warmupFrames = useRef(0);
+
+  // The window is the only shadow caster and the light never moves, so the point-light shadow map
+  // (6 extra scene renders) only needs redrawing when the window actually moves, not every frame.
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [gl]);
+
   useFrame(() => {
     const b = data.range(0.4, 0.1);
     const c = data.range(0.5, 0.1);
+
+    if (warmupFrames.current < 30 || b !== lastPose.current.b || c !== lastPose.current.c) {
+      warmupFrames.current++;
+      lastPose.current = { b, c };
+      gl.shadowMap.needsUpdate = true;
+    }
 
     if (handleRef.current) {
       handleRef.current.rotation.y = -0.5 * Math.PI * b;
@@ -72,6 +92,6 @@ const WindowModel = (props: Partial<THREE.Object3D>) => {
   )
 }
 
-useGLTF.preload('models/window.glb');
+useGLTF.preload('/models/window.glb');
 
 export default WindowModel;
