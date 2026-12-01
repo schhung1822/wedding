@@ -9,6 +9,9 @@ Giao diện dùng chung, chỉ nội dung thay đổi. Mỗi đám cưới có 3
 | Thiệp nhà trai | `/<slug>/groom` |
 | Thiệp nhà gái | `/<slug>/bride` |
 
+> Có 2 cách tạo thiệp: sửa mã nguồn theo hướng dẫn dưới đây, hoặc cho một webapp khác tạo qua API
+> (ảnh lưu trên Cloudflare R2, không cần build lại): xem [API.md](API.md).
+
 `<slug>` là tên đường dẫn bạn tự đặt, chỉ gồm chữ thường không dấu, số và dấu `-` (VD: `an-binh`, `tuan-mai-2026`).
 
 Trang gốc `/`, `/groom`, `/bride` hiển thị đám cưới mặc định (hiện là `son-trang`).

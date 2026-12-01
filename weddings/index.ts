@@ -15,8 +15,8 @@ export const DEFAULT_WEDDING_SLUG = 'son-trang';
 export const SITE_URL = 'https://wedding-zeta-dun.vercel.app';
 
 // Tên đường dẫn trùng với trang/thư mục có sẵn của website
-const RESERVED_SLUGS = new Set(['groom', 'bride', 'weddings', 'audio', 'models', 'icons', 'api', '_next']);
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const RESERVED_SLUGS = new Set(['groom', 'bride', 'weddings', 'audio', 'models', 'icons', 'api', '_next']);
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Kiểm tra khi build: lỗi cấu hình sẽ dừng build thay vì tạo ra trang hỏng
 const seen = new Set<string>();

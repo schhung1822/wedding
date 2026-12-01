@@ -30,7 +30,7 @@ const WindowModel = (props: Partial<THREE.Object3D>) => {
   const handleRef = useRef<THREE.Mesh>(null);
   const windowRef = useRef<THREE.Mesh>(null);
 
-  const { nodes, materials } = useGLTF('/models/window.glb', true ) as GLTFResult
+  const { nodes, materials } = useGLTF('/models/window.glb', true ) as unknown as GLTFResult
   const data = useScroll();
   const gl = useThree((state) => state.gl);
   const lastPose = useRef({ b: -1, c: -1 });

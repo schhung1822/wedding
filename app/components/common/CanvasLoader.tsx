@@ -1,7 +1,7 @@
 'use client';
 
 import { useGSAP } from "@gsap/react";
-import { PerformanceMonitor, Preload, ScrollControls, useProgress } from "@react-three/drei";
+import { PerformanceMonitor, Preload, ScrollControls, useProgress, useScroll } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import gsap from "gsap";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -15,9 +15,19 @@ import { ScrollHint } from "./ScrollHint";
 import ThemeSwitcher from "./ThemeSwitcher";
 // import {Perf} from "r3f-perf"
 
+/** Báo cho CanvasLoader biết khung cuộn do ScrollControls tạo ra. */
+const ScrollEventSource = ({ onReady }: { onReady: (el: HTMLDivElement) => void }) => {
+  const { el } = useScroll();
+  useEffect(() => onReady(el), [el, onReady]);
+  return null;
+};
+
 const CanvasLoader = (props: { children: React.ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Khung cuộn phải là eventSource của Canvas: từ @react-three/fiber 9.8, mỗi lần render Canvas gắn lại
+  // sự kiện vào eventSource (mặc định là khung bao canvas), làm ScrollControls ngừng nhận sự kiện cuộn
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement>();
   const backgroundColor = useThemeColor();
   const { progress } = useProgress();
   // Max render resolution. Phones start at 1.5x (high-DPR screens otherwise render 4x the pixels);
@@ -85,7 +95,9 @@ const CanvasLoader = (props: { children: React.ReactNode }) => {
       <div className="h-[100dvh] relative" ref={ref}>
         <Canvas className="base-canvas"
           shadows
-          style={canvasStyle}
+          // Có eventSource thì Canvas tự đặt pointer-events: none, phải bật lại để cuộn được
+          style={{ ...canvasStyle, pointerEvents: "auto" }}
+          eventSource={scrollElement}
           ref={canvasRef}
           dpr={[1, maxDpr]}>
           {/* <Perf/> */}
@@ -101,6 +113,7 @@ const CanvasLoader = (props: { children: React.ReactNode }) => {
             <ScrollControls pages={4} damping={0.4} maxSpeed={1} distance={1} style={{ zIndex: 1 }}>
               {props.children}
               <Preloader />
+              <ScrollEventSource onReady={setScrollElement} />
             </ScrollControls>
 
             <Preload all />
