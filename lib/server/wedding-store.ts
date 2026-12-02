@@ -130,7 +130,7 @@ export function buildConfig(doc: WeddingDoc): WeddingConfig {
       background: { mobile: file('background', 'bg-mobile.webp'), desktop: file('background', 'bg-desktop.webp') },
       photos: [photo(1), photo(2), photo(3)],
     },
-    groom: buildSide('groom', file('groom', 'groom.jpg'), file('qr-groom', 'qr-groom.png')),
-    bride: buildSide('bride', file('bride', 'bride.jpg'), file('qr-bride', 'qr-bride.png')),
+    groom: buildSide('groom', file('groom', 'groom.jpg'), file('qrcode-forever', 'qrcode-forever.png')),
+    bride: buildSide('bride', file('bride', 'bride.jpg'), file('qrcode-forever', 'qrcode-forever.png')),
   };
 }

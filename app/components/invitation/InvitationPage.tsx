@@ -30,6 +30,18 @@ function withAlpha(color: string, alpha: number) {
 const responsiveBg = (image: { mobile: string; desktop: string }) =>
   ({ '--img-mobile': cssUrl(image.mobile), '--img-desktop': cssUrl(image.desktop) }) as React.CSSProperties
 
+/** Photo overlay: height comes from the layout, width from the image's own ratio. Mobile / desktop file switches at 768px. */
+function StagePhoto({ photo }: { photo: { mobile: string; desktop: string } }) {
+  const url = (path: string) => path.replace(/ /g, '%20').replace(/,/g, '%2C')
+  return (
+    <picture className="fade-element">
+      <source media="(min-width: 768px)" srcSet={url(photo.desktop)} />
+      { }
+      <img src={photo.mobile} alt="" draggable={false} />
+    </picture>
+  )
+}
+
 interface InvitationPageProps {
   wedding: WeddingConfig
   /** 'groom' = trang nhà trai, 'bride' = trang nhà gái */
@@ -587,6 +599,200 @@ export default function InvitationPage({ wedding, side, basePath }: InvitationPa
             opacity: 1;
           }
         }
+        /* ---------- Section layout (fits any screen) ----------
+           Each section is a grid: [side texts] + [arch & photo].
+           - The photo takes its height from --stage-h (always leaving room for the title and texts),
+             its width follows the image ratio, so it never overflows or covers text.
+           - Narrow / portrait screens: texts sit above the photo.
+           - Wide landscape screens: texts sit beside the photo and wrap into the space left over. */
+        .stage-wrap {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          padding-bottom: 1rem;
+        }
+        @media (min-width: 640px) { .stage-wrap { padding-bottom: 2rem; } }
+        @media (min-width: 768px) { .stage-wrap { padding-bottom: 0; } }
+
+        .stage {
+          --stage-h: max(180px, min(66vh, calc(100svh - 240px - var(--extra))));
+          --photo-max-w: 115vw;
+          --extra: 0px;
+          display: grid;
+          width: min(96vw, 1500px);
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          grid-template-areas: 'left right' 'head head' 'photo photo';
+          justify-items: center;
+          align-items: end;
+        }
+        @media (min-width: 640px) {
+          .stage { --stage-h: max(200px, min(60vh, calc(100svh - 400px - var(--extra)))); }
+        }
+        @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+          .stage {
+            --stage-h: max(220px, min(70vh, calc(100svh - 300px - var(--extra))));
+            --photo-max-w: 48vw;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            grid-template-areas: 'head head head' 'left photo right';
+          }
+        }
+        @media (min-width: 1280px) and (min-aspect-ratio: 5/4) {
+          .stage { --stage-h: max(240px, min(70vh, calc(100svh - 230px - var(--extra)))); }
+        }
+        @media (min-width: 1536px) and (min-aspect-ratio: 5/4) {
+          .stage { --stage-h: max(260px, min(70vh, calc(100svh - 400px - var(--extra)))); }
+        }
+
+        .stage-head { grid-area: head; text-align: center; margin-bottom: 0.75rem; max-width: 100%; padding: 0 0.5rem; }
+        .stage-left, .stage-right { margin-bottom: 0.75rem; padding: 0 0.5rem; max-width: 100%; }
+        .stage-left { grid-area: left; justify-self: start; text-align: left; }
+        .stage-right { grid-area: right; justify-self: end; text-align: right; }
+        @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+          .stage-left, .stage-right {
+            align-self: start;
+            margin: calc(var(--stage-h) * 0.2) 0 0;
+            padding: 0 clamp(0.5rem, 2vw, 2.5rem);
+          }
+        }
+
+        .stage-photo {
+          grid-area: photo;
+          position: relative;
+          display: flex;
+          justify-content: center;
+          align-items: flex-end;
+          width: 100%;
+          min-width: 0;
+        }
+        @media (min-width: 900px) and (min-aspect-ratio: 5/4) { .stage-photo { width: auto; } }
+
+        .photo-box { position: relative; flex: none; display: flex; align-items: flex-end; }
+        .photo-box picture { position: relative; z-index: 40; display: block; line-height: 0; pointer-events: none; }
+        .photo-box picture img {
+          display: block;
+          width: auto;
+          height: auto;
+          max-height: var(--stage-h);
+          max-width: var(--photo-max-w);
+          user-select: none;
+        }
+
+        /* Arch behind the couple: same height as the photo, width ~0.4 x height (fits every photo) */
+        .arch-slot {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          justify-content: center;
+          align-items: flex-end;
+          pointer-events: none;
+        }
+        .arch {
+          position: relative;
+          flex: none;
+          height: 100%;
+          aspect-ratio: 2 / 5;
+          border-radius: 9999px 9999px 0 0;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding-top: clamp(14px, calc(var(--stage-h) * 0.05), 40px);
+        }
+        .arch-logo {
+          position: relative;
+          width: clamp(40px, calc(var(--stage-h) * 0.1), 64px);
+          aspect-ratio: 1;
+          margin-top: clamp(6px, calc(var(--stage-h) * 0.02), 20px);
+        }
+        .arch-icon { display: flex; align-items: center; justify-content: center; }
+
+        /* Section 3: the arch rises above the photo so the map button sits above the couple's heads */
+        .stage-tall { --extra: 110px; }
+        .stage-tall .stage-photo { padding-top: var(--extra); }
+        .arch-tall { border-radius: 0; }
+        .arch-tall::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: calc(100% - 2px); /* overlap the body so no hairline shows while the arch moves */
+          height: calc(var(--extra) + 2px);
+          background-color: inherit;
+          background-image: none;
+          border-radius: 9999px 9999px 0 0;
+        }
+        .arch-tall .arch-icon { margin-top: calc(var(--extra) * -1); }
+        .arch-tall .arch-logo { margin-top: calc(var(--extra) * -1 + clamp(6px, calc(var(--stage-h) * 0.02), 20px)); }
+        .hit-slot { z-index: 45; }
+        .arch-hit { height: calc(100% + var(--extra)); aspect-ratio: 9 / 20; pointer-events: auto; cursor: pointer; }
+        /* QR popup: centered in the part of the screen above the white bottom fade, so it is never washed out */
+        .qr-slot { position: fixed; inset: 0 0 230px 0; z-index: 60; align-items: center; }
+
+        /* Text sizes: scale with the screen */
+        .t-name { font-size: clamp(1.75rem, 9vw, 2.7rem); line-height: 1.15; }
+        .t-label { font-size: clamp(0.95rem, 4.2vw, 1.5rem); line-height: 1.2; }
+        .t-time { font-size: clamp(0.75rem, 3.2vw, 1rem); margin-top: 0.2rem; }
+        .t-addr { font-size: clamp(0.8rem, 3.4vw, 1.25rem); line-height: 1.3; text-wrap: balance; }
+        .t-msg { font-size: clamp(1rem, 5vw, 1.6rem); line-height: 1.3; }
+        .t-thanks { font-size: 1.1em; }
+        @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+          .t-name { font-size: clamp(1.75rem, 3.4vw, 3.75rem); }
+          .t-label { font-size: clamp(1.1rem, 2vw, 2.1rem); }
+          .t-time { font-size: clamp(0.85rem, 1.2vw, 1.15rem); }
+          .t-addr { font-size: clamp(1rem, 1.7vw, 1.9rem); }
+          .t-msg { font-size: clamp(1.1rem, 1.8vw, 1.8rem); }
+        }
+        /* Large screens: wider, rounder arch (the top becomes a bigger half-circle) */
+        @media (min-width: 1280px) and (min-aspect-ratio: 5/4) {
+          .stage-tall { --extra: clamp(120px, 15vh, 200px); }
+          .arch { aspect-ratio: 9 / 20; }
+        }
+
+        /* ---------- Phone (< 640px): the original compact layout ----------
+           Fixed-size arch (full height) + photo, texts floating above. */
+        @media (max-width: 639px) {
+          .stage { display: block; position: relative; height: 68vh; --stage-h: 68vh; --extra: 0px; }
+          .stage-1 { width: 85%; }
+          .stage-2 { width: 95%; }
+          .stage-3 { width: 90%; }
+
+          .stage-photo { position: absolute; inset: 0; width: 100%; padding-top: 0; }
+          .photo-box { width: 100%; height: 100%; justify-content: center; }
+          .photo-box picture img { max-width: 470px; max-height: 68vh; }
+          .stage-2 .photo-box picture img { max-width: 380px; }
+          .stage-3 .photo-box picture img { max-width: 320px; }
+
+          .arch { width: 9rem; aspect-ratio: auto; height: 100%; border-radius: 120px 120px 0 0; padding-top: 1rem; }
+          .arch-tall::before { display: none; }
+          .arch-tall .arch-icon { margin-top: 0; }
+          .arch-tall .arch-logo { margin-top: 1.25rem; }
+          .arch-logo { width: 3.5rem; margin-top: 1.25rem; }
+          .arch-hit { width: 11rem; aspect-ratio: auto; height: 100%; }
+
+          .stage-left, .stage-right, .stage-head {
+            position: absolute;
+            margin: 0;
+            padding: 0;
+            max-width: none;
+            white-space: nowrap;
+          }
+          .stage-left { left: 0.5rem; }
+          .stage-right { right: 0.5rem; }
+          .stage-1 .stage-left, .stage-1 .stage-right { top: -50px; translate: 0 -50%; }
+          .stage-3 .stage-left, .stage-3 .stage-right { top: -90px; translate: 0 -50%; }
+          .stage-head { left: 50%; translate: -50% 0; }
+          .stage-2 .stage-head { top: -80px; translate: -50% -50%; }
+          .stage-3 .stage-head { top: -40px; }
+
+          .t-name { font-size: 43px; line-height: 1.5; }
+          .t-label { font-size: 17px; line-height: 1.5; }
+          .t-time { font-size: 16px; line-height: 1.5; margin-top: 0; }
+          .t-addr { font-size: 14px; line-height: 1.5; text-wrap: nowrap; }
+          .t-msg { font-size: 22px; line-height: 1.5; }
+          .t-thanks { font-size: 25px; line-height: 1.5; }
+        }
       `}</style>
 
       {/* Enhanced Loading Screen */}
@@ -655,194 +861,156 @@ export default function InvitationPage({ wedding, side, basePath }: InvitationPa
         </div>
 
         {/* Section 1 - Names + logo */}
-        <div
-          ref={section1Ref}
-          className="absolute inset-0 flex items-end justify-center pb-4 sm:pb-8 md:pb-0"
-          style={{ zIndex: 30 }}
-        >
-          <div className="relative w-full max-w-[85%] sm:max-w-[80%] md:max-w-[70%] lg:max-w-[55%] 2xl:max-w-[40%] h-[68vh] sm:h-[60vh] md:h-[70vh] flex items-center justify-center">
-            {/* Left Text - Groom */}
-            <div className="absolute left-2 sm:left-4 md:left-8 lg:left-16 top-[-50px] sm:top-1/3 transform -translate-y-1/2 text-white parallax-element fade-element">
-              <p className="text-[43px] sm:text-2xl md:text-3xl lg:text-4xl xl:text-6xl 2xl:text-5xl mb-1 sm:mb-2 drop-shadow-lg name-font">{groom.shortName}</p>
+        <div ref={section1Ref} className="stage-wrap" style={{ zIndex: 30 }}>
+          <div className="stage stage-tall stage-1">
+            <div className="stage-left text-white parallax-element fade-element">
+              <p className="t-name drop-shadow-lg name-font">{groom.shortName}</p>
+            </div>
+            <div className="stage-right text-white parallax-element fade-element">
+              <p className="t-name drop-shadow-lg name-font">{bride.shortName}</p>
             </div>
 
-            {/* Right Text - Bride */}
-            <div className="absolute right-2 sm:right-4 md:right-8 lg:right-16 top-[-50px] sm:top-1/3 transform -translate-y-1/2 text-white parallax-element fade-element">
-              <p className="text-[43px] sm:text-2xl md:text-3xl lg:text-4xl xl:text-6xl 2xl:text-5xl mb-1 sm:mb-2 drop-shadow-lg name-font">{bride.shortName}</p>
-            </div>
-
-            {/* Rectangle - Responsive size */}
-            <div
-              className="relative w-36 sm:w-64 md:w-80 lg:w-56 xl:w-44 2xl:w-56 h-full rounded-t-[120px] sm:rounded-t-[120px] md:rounded-t-[160px] lg:rounded-t-[180px] shadow-2xl flex flex-col items-center pt-4 sm:pt-6 md:pt-8 fade-element"
-              style={{ backgroundColor: colors.card }}
-            >
-              {/* Logo */}
-              <div className="mt-5 sm:mt-10 md:mt-12 lg:mt-4 w-14 sm:w-20 md:w-24 lg:w-16 h-14 sm:h-20 md:h-24 lg:h-16 relative">
-                <Image
-                  src={inv.logo}
-                  alt="Wedding Logo"
-                  fill
-                  className="object-contain"
-                  sizes="(max-width: 640px) 64px, (max-width: 768px) 80px, (max-width: 1024px) 60px, 60px"
-                />
+            <div className="stage-photo">
+              <div className="photo-box">
+                <div className="arch-slot">
+                  <div className="arch arch-tall parallax-element fade-element" style={{ backgroundColor: colors.card }}>
+                    <div className="arch-logo">
+                      <Image
+                        src={inv.logo}
+                        alt="Wedding Logo"
+                        fill
+                        className="object-contain"
+                        sizes="80px"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <StagePhoto photo={inv.photos[0]} />
               </div>
             </div>
-
-            {/* Overlay Image */}
-            <div
-              className="absolute top-0 left-1/2 transform -translate-x-1/2 w-[470px] sm:w-[400px] md:w-[500px] lg:w-[670px] xl:w-[560px] 2xl:w-[950px] h-full fade-element pointer-events-none bg-contain bg-no-repeat bg-bottom responsive-bg"
-              style={{ ...responsiveBg(inv.photos[0]), zIndex: 40 }}
-            />
           </div>
         </div>
 
         {/* Section 2 - Gift (QR) */}
-        <div
-          ref={section2Ref}
-          className="absolute inset-0 flex items-end justify-center pb-4 sm:pb-8 md:pb-0"
-          style={{ zIndex: 20 }}
-        >
-          <div className="relative w-full max-w-[95%] sm:max-w-[80%] md:max-w-[70%] lg:max-w-[65%] h-[68vh] sm:h-[60vh] md:h-[70vh] flex items-center justify-center">
-            {/* Centered Text */}
-            <div className="absolute left-1/2 top-[-80px] xl:top-[-60px] 2xl:top-[-80px] transform -translate-x-1/2 -translate-y-1/2 text-white parallax-element fade-element">
-              <p className="text-[22px] sm:text-2xl md:text-3xl lg:text-4xl xl:text-[22px] 2xl:text-[26px] drop-shadow-lg body-font text-center whitespace-nowrap">
+        <div ref={section2Ref} className="stage-wrap" style={{ zIndex: 20 }}>
+          <div className="stage stage-tall stage-2">
+            <div className="stage-head text-white parallax-element fade-element">
+              <p className="t-msg drop-shadow-lg body-font">
                 {inv.giftMessage.map((line, i) => (
                   <React.Fragment key={i}>{line}<br /></React.Fragment>
                 ))}
-                <span className='name-font mt-2 text-[25px]'>{inv.thankYou}</span>
+                <span className="name-font t-thanks">{inv.thankYou}</span>
               </p>
             </div>
 
-            {/* Rectangle */}
-            <div
-              className="relative w-36 sm:w-64 md:w-80 lg:w-56 xl:w-44 2xl:w-56 h-full rounded-t-[120px] sm:rounded-t-[120px] md:rounded-t-[160px] lg:rounded-t-[180px] shadow-2xl flex flex-col items-center pt-4 sm:pt-6 md:pt-8 parallax-element fade-element"
-              style={{ backgroundColor: colors.giftCard }}
-            >
-              {/* Animated Flower */}
-              <div className="mt-1 sm:mt-6 md:mt-4 xl:mt-0 flex items-center justify-center">
-                <GiftFlower outer={colors.flowerOuter} inner={colors.flowerInner} />
-              </div>
-
-              {showQR && (
-                <div className="absolute -top-40 sm:-top-52 flex items-center rounded-t-[120px] justify-center animate-fade-in" style={{ zIndex: 60 }}>
-                  {/* QR Container */}
-                  <div className="relative bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-gray-100">
-                    {/* Header Text */}
-                    <div className="text-center">
-                      <p className="text-[28px] text-gray-600 name-font">
-                        {sideData.gift.accountName}
-                      </p>
-                    </div>
-
-                    {/* QR Code */}
-                    <div className="w-[160px] h-[160px] sm:w-48 sm:h-48 bg-gray-50 rounded-xl overflow-hidden shadow-inner">
-                      <Image
-                        src={sideData.gift.qrImage}
-                        alt={`QR mừng cưới ${sideData.gift.accountName}`}
-                        width={192}
-                        height={192}
-                        className="w-full h-full object-contain p-2"
-                      />
-                    </div>
-
-                    {/* Decorative Flower at Bottom Right */}
-                    <div className="absolute -bottom-2 -right-2 w-12 h-12 pointer-events-none">
-                      <DecorativeFlower />
-                    </div>
-
-                    {/* Subtle decoration dots */}
-                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full pointer-events-none">
-                      <div className="absolute top-2 left-2 w-2 h-2 bg-[#a8d5a8] rounded-full opacity-30"></div>
-                      <div className="absolute top-4 right-3 w-1 h-1 bg-[#7fc97f] rounded-full opacity-40"></div>
-                      <div className="absolute bottom-3 left-4 w-1.5 h-1.5 bg-[#90ee90] rounded-full opacity-20"></div>
-                      <div className="absolute bottom-8 right-8 w-1 h-1 bg-[#a8d5a8] rounded-full opacity-15"></div>
+            <div className="stage-photo">
+              <div className="photo-box">
+                <div className="arch-slot">
+                  <div className="arch arch-tall parallax-element fade-element" style={{ backgroundColor: colors.giftCard }}>
+                    <div className="arch-icon">
+                      <GiftFlower outer={colors.flowerOuter} inner={colors.flowerInner} />
                     </div>
                   </div>
                 </div>
-              )}
+
+                <StagePhoto photo={inv.photos[1]} />
+
+                {showQR && (
+                  <div className="arch-slot qr-slot">
+                    <div className="qr-pop animate-fade-in">
+                      {/* QR Container */}
+                      <div className="relative bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-gray-100">
+                        {/* Header Text */}
+                        <div className="text-center">
+                          <p className="text-[28px] text-gray-600 name-font">
+                            {sideData.gift.accountName}
+                          </p>
+                        </div>
+
+                        {/* QR Code */}
+                        <div className="w-[160px] h-[160px] sm:w-48 sm:h-48 bg-gray-50 rounded-xl overflow-hidden shadow-inner">
+                          <Image
+                            src={sideData.gift.qrImage}
+                            alt={`QR mừng cưới ${sideData.gift.accountName}`}
+                            width={192}
+                            height={192}
+                            className="w-full h-full object-contain p-2"
+                          />
+                        </div>
+
+                        {/* Decorative Flower at Bottom Right */}
+                        <div className="absolute -bottom-2 -right-2 w-12 h-12 pointer-events-none">
+                          <DecorativeFlower />
+                        </div>
+
+                        {/* Subtle decoration dots */}
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full h-full pointer-events-none">
+                          <div className="absolute top-2 left-2 w-2 h-2 bg-[#a8d5a8] rounded-full opacity-30"></div>
+                          <div className="absolute top-4 right-3 w-1 h-1 bg-[#7fc97f] rounded-full opacity-40"></div>
+                          <div className="absolute bottom-3 left-4 w-1.5 h-1.5 bg-[#90ee90] rounded-full opacity-20"></div>
+                          <div className="absolute bottom-8 right-8 w-1 h-1 bg-[#a8d5a8] rounded-full opacity-15"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Click Area */}
+                <div className="arch-slot hit-slot">
+                  <div className="arch-hit" onClick={handleSection2Click} />
+                </div>
+              </div>
             </div>
-
-            {/* Overlay Image */}
-            <div
-              className="absolute top-0 left-1/2 transform -translate-x-1/2 w-[380px] sm:w-[400px] md:w-[500px] lg:w-[540px] xl:w-[450px] 2xl:w-[800px] h-full fade-element pointer-events-none bg-contain bg-no-repeat bg-bottom responsive-bg"
-              style={{ ...responsiveBg(inv.photos[1]), zIndex: 40 }}
-            />
-
-            {/* Click Area */}
-            <div
-              className="absolute top-0 left-1/2 transform -translate-x-1/2 w-44 sm:w-60 md:w-76 lg:w-80 h-full cursor-pointer transition-transform duration-500 hover:scale-105 fade-element"
-              onClick={handleSection2Click}
-              style={{ zIndex: 45 }}
-            />
           </div>
         </div>
 
         {/* Section 3 - Time + address + map */}
-        <div
-          ref={section3Ref}
-          className="absolute inset-0 flex items-end justify-center pb-4 sm:pb-8 md:pb-0"
-          style={{ zIndex: 20 }}
-        >
-          <div className="relative w-full max-w-[90%] sm:max-w-[80%] md:max-w-[70%] lg:max-w-[80%] 2xl:max-w-[55%] h-[68vh] sm:h-[60vh] md:h-[70vh] flex items-center justify-center">
-            {/* Left Text */}
-            <div className="absolute left-2 sm:left-4 md:left-8 lg:left-16 top-[-90px] sm:top-1/3 transform -translate-y-1/2 text-white parallax-element fade-element">
-              <p className="text-[17px] sm:text-2xl md:text-3xl lg:text-4xl xl:text-3xl sm:mb-2 xl:ml-40 drop-shadow-lg body-font">{sideData.events[0].label}</p>
-              <p className="text-base sm:text-sm md:text-base opacity-90 drop-shadow-lg xl:ml-40 body-font">{sideData.events[0].time}</p>
+        <div ref={section3Ref} className="stage-wrap" style={{ zIndex: 20 }}>
+          <div className="stage stage-tall stage-3">
+            <div className="stage-left text-white parallax-element fade-element">
+              <p className="t-label drop-shadow-lg body-font">{sideData.events[0].label}</p>
+              <p className="t-time opacity-90 drop-shadow-lg body-font">{sideData.events[0].time}</p>
             </div>
 
-            {/* Right Text */}
-            <div className="absolute right-2 sm:right-4 md:right-8 lg:right-32 top-[-90px] sm:top-1/3 transform -translate-y-1/2 text-white parallax-element fade-element">
-              <p className="text-[17px] sm:text-2xl md:text-3xl lg:text-4xl xl:text-3xl sm:mb-2 drop-shadow-lg body-font">{sideData.events[1].label}</p>
-              <p className="text-base sm:text-sm md:text-base opacity-90 drop-shadow-lg body-font">{sideData.events[1].time}</p>
+            <div className="stage-right text-white parallax-element fade-element">
+              <p className="t-label drop-shadow-lg body-font">{sideData.events[1].label}</p>
+              <p className="t-time opacity-90 drop-shadow-lg body-font">{sideData.events[1].time}</p>
             </div>
 
-            {/* Middle Text - Address */}
-            <div className="absolute left-1/2 transform -translate-x-1/2 top-[-40px] sm:top-[-100px] text-white parallax-element fade-element text-center">
-              <p className="text-[14px] sm:text-2xl md:text-3xl lg:text-4xl xl:text-3xl sm:mb-2 drop-shadow-lg body-font whitespace-nowrap">
-                {sideData.address}
-              </p>
+            <div className="stage-head text-white parallax-element fade-element">
+              <p className="t-addr drop-shadow-lg body-font">{sideData.address}</p>
             </div>
 
-            {/* Rectangle */}
-            <div
-              className="relative w-36 sm:w-64 md:w-80 lg:w-56 xl:w-44 2xl:w-56 h-full rounded-t-[120px] sm:rounded-t-[120px] md:rounded-t-[160px] lg:rounded-t-[180px] shadow-2xl flex flex-col items-center parallax-element fade-element overflow-hidden group cursor-pointer transition-[transform,box-shadow] duration-500 hover:shadow-3xl hover:scale-105"
-              style={{
-                backgroundColor: colors.card,
-                backgroundImage: `linear-gradient(to bottom, ${colors.card}, color-mix(in srgb, ${colors.card} 98%, #000))`
-              }}
-            >
-              {/* Simple animated icon */}
-              <div className="relative pt-4">
-                <div
-                  className="p-3 sm:p-5 md:p-4 rounded-full shadow-lg transform transition-all duration-500 group-hover:scale-110"
-                  style={{ backgroundColor: colors.accent }}
-                >
-                  <MapPinHouse className="w-6 h-6 sm:w-10 sm:h-10 md:w-8 md:h-8 text-white animate-pulse" />
+            <div className="stage-photo">
+              <div className="photo-box">
+                <div className="arch-slot">
+                  <div
+                    className="arch arch-tall parallax-element fade-element"
+                    style={{
+                      backgroundColor: colors.card,
+                      backgroundImage: `linear-gradient(to bottom, ${colors.card}, color-mix(in srgb, ${colors.card} 98%, #000))`
+                    }}
+                  >
+                    {/* Simple animated icon */}
+                    <div className="arch-icon relative">
+                      <div className="p-3 sm:p-4 rounded-full shadow-lg" style={{ backgroundColor: colors.accent }}>
+                        <MapPinHouse className="w-6 h-6 sm:w-7 sm:h-7 text-white animate-pulse" />
+                      </div>
+
+                      {/* Subtle pulse ring */}
+                      <div className="absolute inset-0 -m-1 border-2 rounded-full animate-ping opacity-15" style={{ borderColor: colors.accent }}></div>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Subtle pulse ring */}
-                <div className="absolute inset-0 -m-1 border-2 rounded-full animate-ping opacity-15" style={{ borderColor: colors.accent }}></div>
+                <StagePhoto photo={inv.photos[2]} />
+
+                {/* Click Area */}
+                <div className="arch-slot hit-slot">
+                  <div className="arch-hit" onClick={handleSection3Click} />
+                </div>
               </div>
-
-              {/* Hover overlay */}
-              <div
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-t-[inherit]"
-                style={{ background: `linear-gradient(to top, ${withAlpha(colors.accent, 0.05)}, transparent)` }}
-              ></div>
             </div>
-
-            {/* Overlay Image */}
-            <div
-              className="absolute top-0 left-1/2 transform -translate-x-1/2 w-[320px] sm:w-[400px] md:w-[500px] lg:w-[420px] xl:w-[360px] 2xl:w-[650px] h-full fade-element pointer-events-none bg-contain bg-no-repeat bg-bottom responsive-bg"
-              style={{ ...responsiveBg(inv.photos[2]), zIndex: 40 }}
-            />
-
-            {/* Click Area */}
-            <div
-              className="absolute top-0 left-1/2 transform -translate-x-1/2 w-44 sm:w-60 md:w-76 lg:w-80 h-full cursor-pointer transition-transform duration-500 hover:scale-105 fade-element"
-              onClick={handleSection3Click}
-              style={{ zIndex: 45 }}
-            />
           </div>
         </div>
 
